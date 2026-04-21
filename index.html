@@ -1,0 +1,335 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Flashcarder</title>
+    <style>
+        :root {
+            --bg-color: #F5F7FA;
+            --text-main: #2C3E50;
+            --text-sub: #7F8C8D;
+            --accent-blue: #3498DB;
+            --accent-green: #2ECC71;
+            --accent-orange: #E67E22;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: var(--text-main);
+            font-size: 32px;
+            margin-bottom: 5px;
+        }
+
+        h3 {
+            color: var(--text-sub);
+            font-weight: normal;
+            margin-bottom: 40px;
+        }
+
+        .input-group {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            font-size: 18px;
+            font-weight: 600;
+            color: #34495E;
+            margin-bottom: 10px;
+        }
+
+        input[type="number"], input[type="text"] {
+            width: 60%;
+            padding: 12px;
+            font-size: 18px;
+            border: 2px solid #BDC3C7;
+            border-radius: 10px;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        button {
+            width: 80%;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            background-color: var(--accent-blue);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .btn-submit {
+            background-color: var(--accent-green);
+        }
+
+        .btn-back {
+            background-color: transparent;
+            color: var(--text-sub);
+            box-shadow: none;
+            text-decoration: underline;
+            margin-top: 20px;
+        }
+
+        /* Game Screen specific */
+        #game-screen {
+            display: none;
+            position: relative;
+            width: 100%;
+        }
+
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            color: var(--accent-orange);
+            font-size: 16px;
+            margin-bottom: 20px;
+            padding: 0 10px;
+        }
+
+        .flashcard {
+            background: white;
+            padding: 40px 20px;
+            border-radius: 20px;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+            position: relative;
+            min-height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .topic-badge {
+            position: absolute;
+            top: 15px;
+            font-size: 12px;
+            color: #95A5A6;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #question-text {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--text-main);
+            line-height: 1.5;
+            white-space: pre-line; /* respects line breaks */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="setup-screen" class="container">
+        <h1>Math Mastermind</h1>
+        <h3>Adaptive Learning Flashcards</h3>
+        
+        <div class="input-group">
+            <label for="age-input">Enter your age (12-16):</label>
+            <input type="number" id="age-input" placeholder="e.g. 14" min="12" max="16">
+        </div>
+
+        <label>Choose a Topic:</label>
+        <button onclick="startGame('Algebra')">Algebra</button>
+        <button onclick="startGame('Geometry')">Geometry</button>
+        <button onclick="startGame('Trigonometry')">Trigonometry</button>
+    </div>
+
+    <div id="game-screen" class="container">
+        <div class="stats-header">
+            <span>Score: <span id="score-display">0</span></span>
+            <span>Level: <span id="level-display">1</span></span>
+            <span>Streak: <span id="streak-display">0</span>🔥</span>
+        </div>
+
+        <div class="flashcard">
+            <div class="topic-badge" id="topic-display">Topic</div>
+            <div id="question-text">Question goes here</div>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="answer-input" placeholder="Type your answer...">
+        </div>
+
+        <button class="btn-submit" onclick="checkAnswer()">Submit Answer</button>
+        <button class="btn-back" onclick="goToSetup()">Change Topic</button>
+    </div>
+
+    <script>
+        
+        let currentTopic = '';
+        let difficulty = 1;
+        let score = 0;
+        let streak = 0;
+        let currentQuestion = null;
+
+       
+        const setupScreen = document.getElementById('setup-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const ageInput = document.getElementById('age-input');
+        const answerInput = document.getElementById('answer-input');
+        
+        const scoreDisplay = document.getElementById('score-display');
+        const levelDisplay = document.getElementById('level-display');
+        const streakDisplay = document.getElementById('streak-display');
+        const topicDisplay = document.getElementById('topic-display');
+        const questionText = document.getElementById('question-text');
+
+       
+        answerInput.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                checkAnswer();
+            }
+        });
+
+        
+        function generateQuestion(topic, diff) {
+            let question = '';
+            let answer = 0;
+            
+            const maxNum = Math.floor(10 * Math.pow(1.5, diff)); 
+            const getRandomInt = (max) => Math.floor(Math.random() * max) + 1;
+
+            if (topic === 'Algebra') {
+                const a = getRandomInt(diff > 3 ? 10 : 5);
+                const x = getRandomInt(maxNum);
+                const b = getRandomInt(maxNum);
+                const c = (a * x) + b;
+                
+                question = `Solve for x:\n${a}x + ${b} = ${c}`;
+                answer = x;
+
+            } else if (topic === 'Geometry') {
+                const shapes = ['square', 'rectangle', 'triangle'];
+                const selectedShape = shapes[Math.floor(Math.random() * (diff > 3 ? 3 : 2))];
+                
+                if (selectedShape === 'square') {
+                    const side = getRandomInt(maxNum);
+                    question = `What is the area of a square with side length ${side}?`;
+                    answer = side * side;
+                } else if (selectedShape === 'rectangle') {
+                    const w = getRandomInt(maxNum);
+                    const h = getRandomInt(maxNum) + 2;
+                    question = `What is the area of a rectangle with width ${w} and height ${h}?`;
+                    answer = w * h;
+                } else {
+                    const b = getRandomInt(maxNum);
+                    const h = getRandomInt(maxNum);
+                    question = `What is the area of a triangle with base ${b} and height ${h}?`;
+                    answer = 0.5 * b * h;
+                }
+
+            } else if (topic === 'Trigonometry') {
+                const angles = [30, 45, 60];
+                const angle = angles[Math.floor(Math.random() * angles.length)];
+                const functions = ['sin', 'cos', 'tan'];
+                const func = functions[Math.floor(Math.random() * functions.length)];
+                
+                question = `What is the exact value of ${func}(${angle}°) ?\n(Type decimals rounded to 2 places, e.g., 0.50, 0.87, 1.73)`;
+                
+                if (func === 'sin') {
+                    answer = angle === 30 ? 0.5 : (angle === 45 ? 0.71 : 0.87);
+                } else if (func === 'cos') {
+                    answer = angle === 30 ? 0.87 : (angle === 45 ? 0.71 : 0.5);
+                } else {
+                    answer = angle === 30 ? 0.58 : (angle === 45 ? 1 : 1.73);
+                }
+            }
+
+            return { question, answer: answer.toString() };
+        }
+
+        function startGame(selectedTopic) {
+            const age = parseInt(ageInput.value);
+            if (isNaN(age) || age < 12 || age > 16) {
+                alert('Please enter a valid age between 12 and 16.');
+                return;
+            }
+
+            currentTopic = selectedTopic;
+            difficulty = 1;
+            score = 0;
+            streak = 0;
+            
+         
+            setupScreen.style.display = 'none';
+            gameScreen.style.display = 'block';
+            
+            updateUI();
+            loadNextQuestion();
+        }
+
+        function loadNextQuestion() {
+            currentQuestion = generateQuestion(currentTopic, difficulty);
+            topicDisplay.innerText = currentTopic;
+            questionText.innerText = currentQuestion.question;
+            answerInput.value = '';
+            answerInput.focus();
+        }
+
+        function checkAnswer() {
+            const userAnswer = answerInput.value.trim();
+            
+            if (userAnswer === currentQuestion.answer) {
+                // Correct
+                streak++;
+                if (streak % 3 === 0) difficulty++; // 
+                score += (10 * difficulty);
+            } else {
+                alert(`Incorrect! The correct answer was ${currentQuestion.answer}. Let's try another one.`);
+                streak = 0;
+                if (difficulty > 1) difficulty--; // 
+            }
+
+            updateUI();
+            loadNextQuestion();
+        }
+
+        function updateUI() {
+            scoreDisplay.innerText = score;
+            levelDisplay.innerText = difficulty;
+            streakDisplay.innerText = streak;
+        }
+
+        function goToSetup() {
+            gameScreen.style.display = 'none';
+            setupScreen.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
